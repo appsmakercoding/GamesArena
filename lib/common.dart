@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'ui.dart';
+import 'sound.dart';
 
 const kCol = [Color(0xFFFF4D6D), Color(0xFF2EC4B6), Color(0xFFFFB703), Color(0xFF4D96FF)];
 const kNames = ['লাল', 'সবুজ', 'হলুদ', 'নীল'];
@@ -83,7 +84,9 @@ class TurnBar extends StatelessWidget {
 }
 
 /// আধুনিক বিজয়ী ডায়ালগ (সিগনেচার একই, শুধু optional reward যোগ)
-void showWin(BuildContext c, String name, Color col, VoidCallback again, {int reward = 0}) => showDialog(
+void showWin(BuildContext c, String name, Color col, VoidCallback again, {int reward = 0}) {
+  Sfx.play('win');
+  showDialog(
       context: c,
       barrierDismissible: false,
       builder: (_) => Dialog(
@@ -135,3 +138,4 @@ void showWin(BuildContext c, String name, Color col, VoidCallback again, {int re
         ),
       ),
     );
+}

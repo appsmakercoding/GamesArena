@@ -306,13 +306,22 @@ class _SettingsTabState extends State<SettingsTab> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: ValueListenableBuilder<int>(
             valueListenable: Profile.rev,
-            builder: (_, __, ___) => SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              activeColor: AC.gold,
-              title: const Text('ভাইব্রেশন / হ্যাপটিক', style: TextStyle(fontWeight: FontWeight.w800)),
-              value: Profile.haptic,
-              onChanged: Profile.setHaptic,
-            ),
+            builder: (_, __, ___) => Column(children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: AC.gold,
+                title: const Text('সাউন্ড ইফেক্ট', style: TextStyle(fontWeight: FontWeight.w800)),
+                value: Profile.sound,
+                onChanged: Profile.setSound,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: AC.gold,
+                title: const Text('ভাইব্রেশন / হ্যাপটিক', style: TextStyle(fontWeight: FontWeight.w800)),
+                value: Profile.haptic,
+                onChanged: Profile.setHaptic,
+              ),
+            ]),
           ),
         ),
         const SizedBox(height: 12),

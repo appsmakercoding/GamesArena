@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'common.dart';
 import 'net.dart';
 import 'profile.dart';
+import 'sound.dart';
 import 'ui.dart';
 
 List<Offset> _mk() {
@@ -116,6 +117,7 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
     if (busy || over || mov.isNotEmpty || !ready) return;
     ready = false;
     busy = true;
+    Sfx.play('roll');
     var k = 0;
     Timer.periodic(const Duration(milliseconds: 70), (t) {
       if (!mounted) { t.cancel(); return; }
@@ -129,6 +131,7 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
   }
 
   void _afterRoll() {
+    if (dice == 6) Sfx.play('six');
     final m = <int>[];
     for (var t = 0; t < 4; t++) {
       final p = pos[turn][t];
@@ -215,6 +218,16 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
     final won = pos[turn].every((e) => e == 56);
     if (won) over = true;
     mv.duration = Duration(milliseconds: math.max(380, 170 * seg));
+    final total = mv.duration!.inMilliseconds;
+    final per = total / math.max(1, seg);
+    for (var k = 1; k <= seg; k++) {
+      Future.delayed(Duration(milliseconds: (per * k).round() - 40), () { if (mounted) Sfx.play('step'); });
+    }
+    if (from.length > 1) {
+      Future.delayed(Duration(milliseconds: total - 30), () { if (mounted) Sfx.play('capture'); });
+    } else if (np == 56) {
+      Future.delayed(Duration(milliseconds: total - 20), () { if (mounted) Sfx.play('home'); });
+    }
     mv.forward(from: 0).then((_) {
       if (!mounted) return;
       setState(() => _from = {});
