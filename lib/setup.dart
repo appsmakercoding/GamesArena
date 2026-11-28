@@ -3,6 +3,8 @@ import 'games.dart';
 import 'ludo.dart';
 import 'snake.dart';
 import 'gutti.dart';
+import 'sixteen.dart';
+import 'morris.dart';
 import 'tiger.dart';
 import 'kori.dart';
 import 'pasha.dart';
@@ -96,6 +98,8 @@ Widget gamePage(GameInfo g, int n, bool pc, [Net? net]) {
     case 'carrom': return CarromPage(pc, net: net);
     case 'solitaire': return const SolitairePage();
     case 'hazari': case 'card29': case 'rang': case 'spades': return TrickPage(g, pc ? 1 : n);
+    case 'gutti16': return SixteenPage(pc, net: net);
+    case 'gutti12': return MorrisPage(g, pc, net: net);
     default: return GuttiPage(g, pc, net: net);
   }
 }

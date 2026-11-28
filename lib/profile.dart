@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Profile {
   static int coins = 1000, xp = 0, streak = 0;
   static String name = 'প্লেয়ার', lastClaim = '', lastSpin = '';
-  static bool haptic = true;
+  static bool haptic = true, sound = true;
   static final rev = ValueNotifier<int>(0);
   static const rewards = [100, 150, 200, 250, 300, 400, 1000];
 
@@ -37,6 +37,7 @@ class Profile {
       lastClaim = p.getString('lastClaim') ?? '';
       lastSpin = p.getString('lastSpin') ?? '';
       haptic = p.getBool('haptic') ?? true;
+      sound = p.getBool('sound') ?? true;
     } catch (_) {}
   }
 
@@ -52,6 +53,7 @@ class Profile {
         await p.setString('lastClaim', lastClaim);
         await p.setString('lastSpin', lastSpin);
         await p.setBool('haptic', haptic);
+        await p.setBool('sound', sound);
       } catch (_) {}
     }();
   }
@@ -60,6 +62,7 @@ class Profile {
   static void addXp(int n) { xp += n; _save(); }
   static void setName(String n) { name = n.trim().isEmpty ? 'প্লেয়ার' : n.trim(); _save(); }
   static void setHaptic(bool v) { haptic = v; _save(); }
+  static void setSound(bool v) { sound = v; _save(); }
 
   static int claimDaily() {
     if (!canClaim) return 0;
