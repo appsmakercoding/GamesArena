@@ -24,14 +24,30 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate Android scaffold
+      - name: Cache Android SDK & Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ${{ env.ANDROID_HOME || '/usr/local/lib/android/sdk' }}
+          key: android-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'pubspec.lock') }}
+          restore-keys: |
+            android-${{ runner.os }}-
+
+      # Only generate android/ if it does not already exist in the repo
+      - name: Generate Android scaffold if missing
+        if: hashFiles('android/app/build.gradle*') == ''
         run: flutter create --platforms=android --project-name games_arena --org com.hasan.gamesarena .
 
       - name: Set app name
         run: sed -i 's/android:label="[^"]*"/android:label="Games Arena"/' android/app/src/main/AndroidManifest.xml
 
-      - name: Add INTERNET permission (needed for online mode)
-        run: sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&<uses-permission android:name="android.permission.INTERNET"/>#' android/app/src/main/AndroidManifest.xml
+      - name: Add INTERNET permission if missing
+        run: |
+          if ! grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml; then
+            sed -i '/<manifest /a \    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          fi
 
       - run: flutter pub get
 
