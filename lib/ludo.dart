@@ -32,16 +32,16 @@ int _abs(int pl, int p) => (_start[pl] + p) % 52;
 
 Offset _where(int pl, int p, int t) {
   if (p < 0) {
-    return Offset([0, 9, 9, 0][pl] + (t % 2 == 0 ? 1.5 : 4.5), [0, 0, 9, 9][pl] + (t < 2 ? 1.5 : 4.5));
+    return Offset([0, 9, 9, 0][pl] + (t % 2 == 0 ? 2.0 : 4.0), [0, 0, 9, 9][pl] + (t < 2 ? 2.0 : 4.0));
   }
   if (p <= 50) return _path[_abs(pl, p)];
   if (p < 56) return _home(pl)[p - 51];
   return const Offset(7.5, 7.5) + _dir[pl] * .9 + Offset((t - 1.5) * .14, 0);
 }
 
-/// লুডুর রং (কোণ অনুযায়ী): উপরে-বাঁয়ে নীল, উপরে-ডানে লাল, নিচে-ডানে সবুজ, নিচে-বাঁয়ে হলুদ
-const _lc = [Color(0xFF2D9CFF), Color(0xFFFF3B4E), Color(0xFF16C25A), Color(0xFFFFC21A)];
-const _ln = ['নীল', 'লাল', 'সবুজ', 'হলুদ'];
+/// লুডুর রং (কোণ অনুযায়ী): উপরে-বাঁয়ে লাল, উপরে-ডানে সবুজ, নিচে-ডানে হলুদ, নিচে-বাঁয়ে নীল
+const _lc = [Color(0xFFE41E1E), Color(0xFF12B21B), Color(0xFFFFC414), Color(0xFF1273E6)];
+const _ln = ['লাল', 'সবুজ', 'হলুদ', 'নীল'];
 
 class LudoPage extends StatefulWidget {
   final int n;
@@ -98,7 +98,9 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
   }
 
   void _init() {
-    seats = widget.n == 2 ? [0, 2] : widget.n == 3 ? [0, 1, 2] : [0, 1, 2, 3];
+    // নিজের গুটি সবসময় নিচে-বাঁয়ে; বাকিরা ঘড়ির কাঁটার দিকে। অনলাইনে অতিথির ফোনে অতিথি নিচে।
+    final guest = net != null && net!.seat == 1;
+    seats = widget.n == 2 ? (guest ? [1, 3] : [3, 1]) : widget.n == 3 ? [3, 0, 1] : [3, 0, 1, 2];
     bots = List.generate(widget.n, (i) => widget.vsPc && i > 0);
     pos = List.generate(widget.n, (_) => List.filled(4, -1));
     turn = 0; dice = 0; busy = false; over = false; mov = [];
@@ -255,60 +257,28 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
     }
   }
 
-  Widget _card(int q) {
+  // বোর্ডের বাইরে ডাইসের ঘর (রঙিন প্যানেল + সোনালি বর্ডার)
+  Widget _card(int q, double w, double h) {
     final i = seats.indexOf(q);
-    if (i < 0) return const SizedBox(height: 92);
+    if (i < 0) return SizedBox(width: w, height: h);
     final col = _lc[q];
     final active = i == turn && !over;
     final canRoll = active && !bots[i] && !busy && mov.isEmpty && canAct(i);
-    final status = !active
-        ? ''
-        : bots[i]
-            ? 'ভাবছে…'
-            : mov.isNotEmpty
-                ? 'গুটি বেছে নিন'
-                : 'ডাইস ঘোরান';
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      height: 92,
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      width: w,
+      height: h,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(colors: [col.withOpacity(active ? .6 : .22), AC.bg1.withOpacity(.75)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        border: Border.all(color: active ? Colors.white : Colors.white.withOpacity(.15), width: active ? 2.2 : 1),
-        boxShadow: active ? [BoxShadow(color: col.withOpacity(.6), blurRadius: 18)] : const [],
+        borderRadius: BorderRadius.circular(h * .24),
+        color: darken(col, .12),
+        border: Border.all(color: const Color(0xFFF1D27A), width: active ? 3 : 2),
+        boxShadow: active ? [BoxShadow(color: col.withOpacity(.85), blurRadius: 18)] : const [],
       ),
-      child: Row(children: [
-        Container(
-          width: 50,
-          height: 50,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black26, border: Border.all(color: col, width: 2.5)),
-          child: ClipOval(child: Face(col, size: 38)),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_name(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Row(children: [
-              for (var t = 0; t < 4; t++)
-                Container(
-                  width: 10,
-                  height: 10,
-                  margin: const EdgeInsets.only(right: 3),
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: pos[i][t] == 56 ? col : Colors.white24),
-                ),
-            ]),
-            if (status.isNotEmpty)
-              Padding(padding: const EdgeInsets.only(top: 3), child: Text(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: lighten(col, .5)))),
-          ]),
-        ),
-        Opacity(
-          opacity: active ? 1 : .3,
-          child: DiceView(active ? dice : 0, size: 56, active: canRoll, color: col, rolling: busy && active, onTap: canRoll ? _uRoll : null),
-        ),
-      ]),
+      child: Opacity(
+        opacity: active ? 1 : .6,
+        child: DiceView(active ? dice : 0, size: h * .56, active: canRoll, color: col, rolling: busy && active, onTap: canRoll ? _uRoll : null),
+      ),
     );
   }
 
@@ -321,7 +291,8 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
               ArenaBar('লুডু', onBack: () => Navigator.pop(context), trailing: net == null ? CircleBtn(Icons.refresh_rounded, _init) : null),
               Expanded(
                 child: LayoutBuilder(builder: (_, bc) {
-                  final size = (math.min(bc.maxWidth - 24, bc.maxHeight - 92 * 2 - 70)).clamp(220.0, 620.0).toDouble();
+                  final size = (math.min(bc.maxWidth - 24, (bc.maxHeight - 60) / 1.25)).clamp(220.0, 620.0).toDouble();
+                  final pw = size * .155, ph = size * .105;
                   final hint = over
                       ? ''
                       : bots[turn]
@@ -333,18 +304,18 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Row(children: [Expanded(child: _card(0)), const SizedBox(width: 8), Expanded(child: _card(1))]),
+                        SizedBox(width: size, height: ph, child: Stack(children: [Align(alignment: const Alignment(-.6, 0), child: _card(0, pw, ph)), Align(alignment: const Alignment(.6, 0), child: _card(1, pw, ph))])),
                         const SizedBox(height: 10),
                         Container(
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(size * .06),
+                            borderRadius: BorderRadius.circular(size * .02),
                             boxShadow: [
                               BoxShadow(color: Colors.black.withOpacity(.5), blurRadius: 24, offset: const Offset(0, 10)),
                               BoxShadow(color: AC.violet.withOpacity(.45), blurRadius: 30),
                             ],
                           ),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(size * .06),
+                            borderRadius: BorderRadius.circular(size * .02),
                             child: SizedBox(
                               width: size,
                               height: size,
@@ -356,7 +327,7 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Row(children: [Expanded(child: _card(3)), const SizedBox(width: 8), Expanded(child: _card(2))]),
+                        SizedBox(width: size, height: ph, child: Stack(children: [Align(alignment: const Alignment(-.6, 0), child: _card(3, pw, ph)), Align(alignment: const Alignment(.6, 0), child: _card(2, pw, ph))])),
                         const SizedBox(height: 10),
                         Text(hint, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700)),
                       ]),
@@ -406,48 +377,71 @@ class _LudoPainter extends CustomPainter {
     return p;
   }
 
+  // মাঝের স্টারের দিকে তাক করা তীর
   void _arrow(Canvas c, Offset o, Offset d, Color col) {
     final n = Offset(-d.dy, d.dx);
+    Offset q(double a, double b) => Offset(o.dx + d.dx * a + n.dx * b, o.dy + d.dy * a + n.dy * b);
     final p = Path()
-      ..moveTo(o.dx + d.dx * .3, o.dy + d.dy * .3)
-      ..lineTo(o.dx - d.dx * .18 + n.dx * .25, o.dy - d.dy * .18 + n.dy * .25)
-      ..lineTo(o.dx - d.dx * .18 - n.dx * .25, o.dy - d.dy * .18 - n.dy * .25)
+      ..moveTo(q(.4, 0).dx, q(.4, 0).dy)
+      ..lineTo(q(.02, .34).dx, q(.02, .34).dy)
+      ..lineTo(q(.02, .14).dx, q(.02, .14).dy)
+      ..lineTo(q(-.38, .14).dx, q(-.38, .14).dy)
+      ..lineTo(q(-.38, -.14).dx, q(-.38, -.14).dy)
+      ..lineTo(q(.02, -.14).dx, q(.02, -.14).dy)
+      ..lineTo(q(.02, -.34).dx, q(.02, -.34).dy)
       ..close();
-    c.drawPath(p, Paint()..color = col);
+    c.drawPath(p, Paint()..color = lighten(col, .55));
+    c.drawPath(
+        p,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .07
+          ..strokeJoin = StrokeJoin.round
+          ..color = darken(col, .1));
   }
-
-  Shader _grad(Rect r, Color col) =>
-      LinearGradient(colors: [lighten(col, .22), darken(col, .1)], begin: Alignment.topLeft, end: Alignment.bottomRight).createShader(r);
 
   @override
   void paint(Canvas c, Size s) {
     c.scale(s.width / 15);
-    c.drawRRect(
-        _r(0, 0, 15, 15, .9),
-        Paint()
-          ..shader = const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFE9E3FF)], begin: Alignment.topLeft, end: Alignment.bottomRight)
-              .createShader(const Rect.fromLTWH(0, 0, 15, 15)));
+    c.drawRect(const Rect.fromLTWH(0, 0, 15, 15), Paint()..color = const Color(0xFF0B1F55));
 
-    // হোম জোন
+    // হোম জোন: সমতল রঙ, ডাইসের মতো সাদা প্যানেল, ভেতরে চার খোপ
     for (var i = 0; i < 4; i++) {
       final ox = [0, 9, 9, 0][i].toDouble(), oy = [0, 0, 9, 9][i].toDouble();
       final col = _lc[i];
       final present = seats.contains(i);
-      final rr = _r(ox + .12, oy + .12, 5.76, 5.76, .7);
-      c.drawRRect(rr, Paint()..shader = _grad(rr.outerRect, col));
-      final inner = _r(ox + .8, oy + .8, 4.4, 4.4, .6);
-      c.drawRRect(inner.shift(const Offset(0, .1)), Paint()..color = Colors.black.withOpacity(.2));
-      c.drawRRect(inner, Paint()..color = const Color(0xFFFDFCFF));
+      final rr = _r(ox + .1, oy + .1, 5.8, 5.8, .18);
+      c.drawRRect(rr, Paint()..color = col);
+      final panel = _r(ox + .9, oy + .9, 4.2, 4.2, 1.0);
+      c.drawRRect(panel.shift(const Offset(0, .14)), Paint()..color = darken(col, .25));
+      c.drawRRect(
+          panel,
+          Paint()
+            ..shader = const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFDDE1EA)], begin: Alignment.topCenter, end: Alignment.bottomCenter)
+                .createShader(panel.outerRect));
+      c.drawRRect(
+          panel,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .04
+            ..color = const Color(0xFFE6C877));
       for (var t = 0; t < 4; t++) {
         final o = _where(i, -1, t);
-        c.drawCircle(o, .64, Paint()..color = col.withOpacity(.16));
+        const wr = .78;
+        c.drawCircle(o.translate(0, .05), wr, Paint()..color = Colors.black.withOpacity(.22));
         c.drawCircle(
             o,
-            .64,
+            wr,
+            Paint()
+              ..shader = RadialGradient(center: const Alignment(-.3, -.4), colors: [lighten(col, .12), darken(col, .18)])
+                  .createShader(Rect.fromCircle(center: o, radius: wr)));
+        c.drawCircle(
+            o,
+            wr,
             Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = .09
-              ..color = col.withOpacity(.75));
+              ..strokeWidth = .05
+              ..color = const Color(0xFFB9BEC9));
       }
       if (!present) c.drawRRect(rr, Paint()..color = Colors.black.withOpacity(.32));
       if (present && seats.isNotEmpty && seats[turn] == i) {
@@ -460,19 +454,28 @@ class _LudoPainter extends CustomPainter {
       }
     }
 
-    // পথের ঘর
-    final line = Paint()
-      ..color = const Color(0xFFD6CEF0)
+    // পথের ঘর: সাদা ঘর, কালো সরু দাগ
+    final grid = Paint()
+      ..color = const Color(0xFF111111)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = .05;
+      ..strokeWidth = .03;
+    const safeOwner = <int, int>{8: 1, 21: 2, 34: 3, 47: 0};
     for (var i = 0; i < 52; i++) {
       final o = _path[i];
-      final r = _r(o.dx - .5 + .04, o.dy - .5 + .04, .92, .92, .16);
+      final r = Rect.fromLTWH(o.dx - .5, o.dy - .5, 1, 1);
       final sc = _start.indexOf(i);
-      c.drawRRect(r, sc >= 0 ? (Paint()..shader = _grad(r.outerRect, _lc[sc])) : (Paint()..color = Colors.white));
-      c.drawRRect(r, line);
-      if (_safe.contains(i)) {
-        c.drawPath(_star(o, .32, .14), Paint()..color = sc >= 0 ? Colors.white : const Color(0xFFB7A6F2));
+      c.drawRect(r, Paint()..color = sc >= 0 ? _lc[sc] : Colors.white);
+      c.drawRect(r, grid);
+      if (sc < 0 && _safe.contains(i)) {
+        final st = _star(o, .36, .16);
+        c.drawPath(st, Paint()..color = _lc[safeOwner[i] ?? 0]);
+        c.drawPath(
+            st,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = .04
+              ..strokeJoin = StrokeJoin.round
+              ..color = Colors.black.withOpacity(.7));
       }
     }
     for (var i = 0; i < 4; i++) {
@@ -481,12 +484,13 @@ class _LudoPainter extends CustomPainter {
     }
     for (var i = 0; i < 4; i++) {
       for (final o in _home(i)) {
-        final r = _r(o.dx - .46, o.dy - .46, .92, .92, .16);
-        c.drawRRect(r, Paint()..shader = _grad(r.outerRect, _lc[i]));
+        final r = Rect.fromLTWH(o.dx - .5, o.dy - .5, 1, 1);
+        c.drawRect(r, Paint()..color = _lc[i]);
+        c.drawRect(r, grid);
       }
     }
 
-    // মাঝের ত্রিভুজ
+    // মাঝের ত্রিভুজ ও স্টার
     const ctr = Offset(7.5, 7.5);
     const tri = [
       [Offset(6, 6), Offset(6, 9)], [Offset(6, 6), Offset(9, 6)],
@@ -498,17 +502,17 @@ class _LudoPainter extends CustomPainter {
         ..lineTo(tri[i][1].dx, tri[i][1].dy)
         ..lineTo(ctr.dx, ctr.dy)
         ..close();
-      c.drawPath(path, Paint()..shader = _grad(path.getBounds(), _lc[i]));
-      c.drawPath(
-          path,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = .07
-            ..strokeJoin = StrokeJoin.round
-            ..color = Colors.white.withOpacity(.7));
+      c.drawPath(path, Paint()..color = _lc[i]);
     }
-    c.drawCircle(ctr, .55, Paint()..color = Colors.white);
-    c.drawPath(_star(ctr, .4, .17), Paint()..color = const Color(0xFFFFB300));
+    c.drawCircle(ctr, .6, Paint()..color = Colors.white);
+    c.drawCircle(
+        ctr,
+        .6,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .06
+          ..color = const Color(0xFF0A0A2A));
+    c.drawPath(_star(ctr, .45, .2), Paint()..color = const Color(0xFF0A0A2A));
 
     // গুটি
     final ps = <_P>[];
@@ -538,52 +542,63 @@ class _LudoPainter extends CustomPainter {
     for (final p in ps) {
       _pin(c, p);
     }
+    c.drawRRect(
+        _r(.04, .04, 14.92, 14.92, .3),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .08
+          ..color = const Color(0xFFD9B25A));
   }
 
+  // ক্লাসিক লুডু গুটি: গোল মাথা, সরু গলা, চওড়া গোড়া
   void _pin(Canvas c, _P p) {
     final col = _lc[p.seat];
     final k = p.done ? .62 : 1.0;
-    final gp = Offset(p.o.dx, p.o.dy + .3 * k);
-    c.drawOval(Rect.fromCenter(center: gp.translate(0, .06), width: 1.0 * k, height: .36 * k), Paint()..color = Colors.black.withOpacity(.3));
+    final x = p.o.dx;
+    final gy = p.o.dy + .36 * k;
+    c.drawOval(Rect.fromCenter(center: Offset(x, gy + .03), width: .95 * k, height: .3 * k), Paint()..color = Colors.black.withOpacity(.3));
     if (p.canMove) {
       c.drawOval(
-          Rect.fromCenter(center: gp, width: (1.15 + .35 * pulse.value) * k, height: (.55 + .15 * pulse.value) * k),
+          Rect.fromCenter(center: Offset(x, gy), width: (1.15 + .35 * pulse.value) * k, height: (.55 + .15 * pulse.value) * k),
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = .12
             ..color = Colors.white);
     }
-    c.drawOval(
-        Rect.fromCenter(center: gp, width: .86 * k, height: .3 * k),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = .09
-          ..color = darken(col, .25));
-    final o = Offset(p.o.dx, p.o.dy - p.lift * k);
-    final hc = o.translate(0, -.2 * k);
-    final hr = .34 * k;
-    final tip = o.translate(0, .32 * k);
-    final tri = Path()
-      ..moveTo(hc.dx - hr * .86, hc.dy + hr * .5)
-      ..lineTo(hc.dx + hr * .86, hc.dy + hr * .5)
-      ..lineTo(tip.dx, tip.dy)
+    final y = p.o.dy - p.lift * k;
+    final gb = y + .36 * k;
+    c.drawOval(Rect.fromCenter(center: Offset(x, gb), width: .84 * k, height: .26 * k), Paint()..color = darken(col, .3));
+    final body = Path()
+      ..moveTo(x - .34 * k, gb)
+      ..quadraticBezierTo(x - .1 * k, gb - .16 * k, x - .1 * k, y - .08 * k)
+      ..lineTo(x + .1 * k, y - .08 * k)
+      ..quadraticBezierTo(x + .1 * k, gb - .16 * k, x + .34 * k, gb)
       ..close();
-    final body = Path.combine(PathOperation.union, Path()..addOval(Rect.fromCircle(center: hc, radius: hr)), tri);
-    c.drawPath(
-        body,
-        Paint()
-          ..shader = RadialGradient(center: const Alignment(-.4, -.5), radius: 1.0, colors: [lighten(col, .55), col, darken(col, .25)], stops: const [0, .5, 1])
-              .createShader(body.getBounds()));
+    c.drawPath(body, Paint()..shader = LinearGradient(colors: [lighten(col, .35), col, darken(col, .25)]).createShader(body.getBounds()));
     c.drawPath(
         body,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = .07 * k
+          ..strokeWidth = .05 * k
           ..strokeJoin = StrokeJoin.round
-          ..color = Colors.white);
-    c.drawCircle(hc, hr * .46, Paint()..color = Colors.white);
-    c.drawCircle(hc, hr * .26, Paint()..color = col);
-    c.drawCircle(hc.translate(-hr * .4, -hr * .5), hr * .13, Paint()..color = Colors.white.withOpacity(.65));
+          ..color = darken(col, .4));
+    c.drawOval(Rect.fromCenter(center: Offset(x, y - .08 * k), width: .38 * k, height: .12 * k), Paint()..color = lighten(col, .25));
+    final hc = Offset(x, y - .28 * k);
+    final hr = .2 * k;
+    c.drawCircle(
+        hc,
+        hr,
+        Paint()
+          ..shader = RadialGradient(center: const Alignment(-.4, -.5), radius: 1.0, colors: [lighten(col, .7), col, darken(col, .3)], stops: const [0, .45, 1])
+              .createShader(Rect.fromCircle(center: hc, radius: hr)));
+    c.drawCircle(
+        hc,
+        hr,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .04 * k
+          ..color = darken(col, .4));
+    c.drawCircle(hc.translate(-hr * .35, -hr * .4), hr * .2, Paint()..color = Colors.white.withOpacity(.85));
   }
 
   @override
