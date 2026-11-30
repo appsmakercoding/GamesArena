@@ -1,26 +1,27 @@
-name: games_arena
-description: Games Arena - all classic games in one app. Powered by Hasan.
-publish_to: none
+name: ludo_game
+description: লুডু গেম
+publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
+  sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  shared_preferences: ^2.2.0
-  audioplayers: ^6.1.0
+
+  # সাউন্ডের জন্য (sound.dart এটা ব্যবহার করে)
+  audioplayers: ^6.0.0
+
+  # নিচেরগুলো আপনার net.dart / profile.dart-এ লাগলে রাখুন, না লাগলে মুছে দিন
+  # http: ^1.2.0
+  # shared_preferences: ^2.2.0
+  # web_socket_channel: ^2.4.0
 
 dev_dependencies:
-  flutter_launcher_icons: ^0.14.1
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/
-
-flutter_launcher_icons:
-  android: true
-  ios: false
-  image_path: "assets/icon.png"
