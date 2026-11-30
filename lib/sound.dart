@@ -15,6 +15,7 @@ class Sfx {
   static const _defs = <String, List<List<double>>>{
     'roll': [[300, 45, 0], [420, 45, 70], [260, 45, 140], [480, 45, 210], [340, 45, 280], [440, 45, 350]],
     'step': [[520, 60, 0]],
+    'tap': [[700, 40, 0]],
     'six': [[660, 110, 0], [880, 110, 100], [1100, 160, 200]],
     'capture': [[400, 130, 0], [300, 130, 100], [200, 200, 200]],
     'home': [[523, 130, 0], [659, 130, 90], [784, 130, 180], [1046, 220, 270]],
@@ -58,7 +59,7 @@ class Sfx {
     return b.buffer.asUint8List();
   }
 
-  static Future<void> play(String name) async {
+  static Future<void> play(String name, {double vol = 1.0}) async {
     if (!enabled) return;
     final def = _defs[name];
     if (def == null) return;
@@ -66,7 +67,7 @@ class Sfx {
       final bytes = _cache.putIfAbsent(name, () => _build(def));
       final p = _pool[_i++ % _pool.length];
       await p.stop();
-      await p.play(BytesSource(bytes), volume: 1.0);
+      await p.play(BytesSource(bytes), volume: vol.clamp(0.0, 1.0).toDouble());
     } catch (_) {}
   }
 }
