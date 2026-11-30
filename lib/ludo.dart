@@ -6,6 +6,7 @@ import 'net.dart';
 import 'profile.dart';
 import 'sound.dart';
 import 'ui.dart';
+import 'big_dice.dart';
 
 List<Offset> _mk() {
   final r = <Offset>[];
@@ -277,7 +278,7 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
       ),
       child: Opacity(
         opacity: active ? 1 : .6,
-        child: DiceView(active ? dice : 0, size: h * .56, active: canRoll, color: col, rolling: busy && active, onTap: canRoll ? _uRoll : null),
+        child: BigDice(active ? dice : 0, size: h * .74, active: canRoll, color: col, rolling: busy && active, onTap: canRoll ? _uRoll : null),
       ),
     );
   }
@@ -291,8 +292,8 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
               ArenaBar('লুডু', onBack: () => Navigator.pop(context), trailing: net == null ? CircleBtn(Icons.refresh_rounded, _init) : null),
               Expanded(
                 child: LayoutBuilder(builder: (_, bc) {
-                  final size = (math.min(bc.maxWidth - 24, (bc.maxHeight - 60) / 1.25)).clamp(220.0, 620.0).toDouble();
-                  final pw = size * .155, ph = size * .105;
+                  final size = (math.min(bc.maxWidth - 24, (bc.maxHeight - 60) / 1.5)).clamp(220.0, 620.0).toDouble();
+                  final pw = size * .34, ph = size * .24;
                   final hint = over
                       ? ''
                       : bots[turn]
@@ -304,7 +305,7 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        SizedBox(width: size, height: ph, child: Stack(children: [Align(alignment: const Alignment(-.6, 0), child: _card(0, pw, ph)), Align(alignment: const Alignment(.6, 0), child: _card(1, pw, ph))])),
+                        SizedBox(width: size, height: ph, child: Stack(children: [Align(alignment: const Alignment(-.91, 0), child: _card(0, pw, ph)), Align(alignment: const Alignment(.91, 0), child: _card(1, pw, ph))])),
                         const SizedBox(height: 10),
                         Container(
                           decoration: BoxDecoration(
@@ -327,7 +328,7 @@ class _LudoState extends State<LudoPage> with NetMix<LudoPage>, TickerProviderSt
                           ),
                         ),
                         const SizedBox(height: 10),
-                        SizedBox(width: size, height: ph, child: Stack(children: [Align(alignment: const Alignment(-.6, 0), child: _card(3, pw, ph)), Align(alignment: const Alignment(.6, 0), child: _card(2, pw, ph))])),
+                        SizedBox(width: size, height: ph, child: Stack(children: [Align(alignment: const Alignment(-.91, 0), child: _card(3, pw, ph)), Align(alignment: const Alignment(.91, 0), child: _card(2, pw, ph))])),
                         const SizedBox(height: 10),
                         Text(hint, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700)),
                       ]),
