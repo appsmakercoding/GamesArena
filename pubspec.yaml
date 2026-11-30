@@ -1,5 +1,5 @@
-name: ludo_game
-description: লুডু গেম
+name: games_arena
+description: Games Arena
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,11 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
-  # সাউন্ডের জন্য (sound.dart এটা ব্যবহার করে)
   audioplayers: ^6.0.0
-
-  # নিচেরগুলো আপনার net.dart / profile.dart-এ লাগলে রাখুন, না লাগলে মুছে দিন
+  # net.dart / profile.dart-এ লাগলে আনকমেন্ট করুন:
   # http: ^1.2.0
   # shared_preferences: ^2.2.0
   # web_socket_channel: ^2.4.0
@@ -22,6 +19,14 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1   # GitHub build-এর `dart run flutter_launcher_icons` এর জন্য
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.png"      # এই ছবি অবশ্যই repo-তে থাকতে হবে
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/icon.png
