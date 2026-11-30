@@ -10,9 +10,9 @@ dependencies:
   flutter:
     sdk: flutter
   audioplayers: ^6.0.0
-  # net.dart / profile.dart-এ লাগলে আনকমেন্ট করুন:
+  shared_preferences: ^2.2.0   # net.dart ও profile.dart ব্যবহার করে
+  # অন্য কিছু লাগলে আনকমেন্ট করুন:
   # http: ^1.2.0
-  # shared_preferences: ^2.2.0
   # web_socket_channel: ^2.4.0
 
 dev_dependencies:
