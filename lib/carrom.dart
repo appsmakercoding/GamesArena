@@ -34,14 +34,15 @@ class _CarromState extends State<CarromPage> with SingleTickerProviderStateMixin
   bool remote(Map a) {
     if (moving || over) return false;
     sx = (a['x'] as num).toDouble();
-    striker.x = sx;
+    side = (a['s'] as num?)?.toInt() ?? (turn == 0 ? 0 : 2);
+    _place();
     _shoot(Offset((a['dx'] as num).toDouble(), (a['dy'] as num).toDouble()), (a['p'] as num).toDouble());
     return true;
   }
 
   void _userShot(Offset v, double p) {
     if (!canAct(turn)) { setState(() => drag = null); return; }
-    emit({'x': sx, 'dx': v.dx, 'dy': v.dy, 'p': p});
+    emit({'x': sx, 's': side, 'dx': v.dx, 'dy': v.dy, 'p': p});
     _shoot(v, p);
   }
 
@@ -50,6 +51,8 @@ class _CarromState extends State<CarromPage> with SingleTickerProviderStateMixin
   late _Coin striker;
   int turn = 0;
   double sx = .5;
+  int side = 0; // স্ট্রাইকারের পাশ: 0 নিচ, 1 বাঁ, 2 ওপর, 3 ডান (মডেল অনুযায়ী)
+  bool get flipView => net != null && net!.seat == 1;
   Offset? drag;
   bool moving = false, over = false;
   List<int> got = [];
@@ -79,12 +82,25 @@ class _CarromState extends State<CarromPage> with SingleTickerProviderStateMixin
       final r = k % 2 == 0 ? .142 : .134;
       coins.add(_Coin(.5 + r * cos(k * pi / 6), .5 + r * sin(k * pi / 6), (k ~/ 2) % 2 == 0 ? 0 : 1));
     }
+    _lastTurn = -1;
     turn = 0; over = false; moving = false; sx = .5; msg = 'স্ট্রাইকার টেনে ছেড়ে দিন';
     _reset();
   }
 
+  Offset _spot(int sd, double t) => sd == 0 ? Offset(t, .86) : sd == 1 ? Offset(.14, t) : sd == 2 ? Offset(t, .14) : Offset(.86, t);
+
+  void _place() {
+    final o = _spot(side, sx);
+    striker.x = o.dx;
+    striker.y = o.dy;
+  }
+
+  int _lastTurn = -1;
+
   void _reset() {
-    striker = _Coin(sx, turn == 0 ? .86 : .14, 3);
+    if (turn != _lastTurn) { side = turn == 0 ? 0 : 2; _lastTurn = turn; }
+    final o0 = _spot(side, sx);
+    striker = _Coin(o0.dx, o0.dy, 3);
     setState(() {});
     if (bot && !over) Future.delayed(const Duration(milliseconds: 1000), _botShoot);
   }
@@ -173,6 +189,30 @@ class _CarromState extends State<CarromPage> with SingleTickerProviderStateMixin
     _shoot(dir, bp);
   }
 
+  Widget _sideBtn(int vs, IconData ic, String label, bool canAim) {
+    final model = flipView ? (vs + 2) % 4 : vs;
+    final on = side == model;
+    return GestureDetector(
+      onTap: canAim ? () { tick(); setState(() { side = model; _place(); }); } : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: 72,
+        height: 40,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: on ? const LinearGradient(colors: AC.goldGrad, begin: Alignment.topCenter, end: Alignment.bottomCenter) : null,
+          color: on ? null : Colors.white.withOpacity(canAim ? .12 : .06),
+          border: Border.all(color: on ? Colors.white : Colors.white24),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(ic, size: 18, color: on ? const Color(0xFF4A2A00) : Colors.white70),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: on ? const Color(0xFF4A2A00) : Colors.white70)),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final wl = coins.where((c) => c.alive && c.type == 0).length, bl = coins.where((c) => c.alive && c.type == 1).length;
@@ -183,13 +223,15 @@ class _CarromState extends State<CarromPage> with SingleTickerProviderStateMixin
       title: 'ক্যারাম বোর্ড',
       onRestart: net == null ? _init : null,
       child: LayoutBuilder(builder: (_, bc) {
-        final size = min(bc.maxWidth - 24, bc.maxHeight - 58 - 56 - 40 - 24).clamp(220.0, 640.0).toDouble();
+        final size = min(bc.maxWidth - 24, bc.maxHeight - 58 - 56 - 40 - 24 - 56).clamp(220.0, 640.0).toDouble();
         final fr = size * .07, sw = size - 2 * fr;
         return Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              SizedBox(
+              RotatedBox(
+                quarterTurns: flipView ? 2 : 0,
+                child: SizedBox(
                 width: size,
                 height: size,
                 child: GestureDetector(
@@ -205,14 +247,22 @@ class _CarromState extends State<CarromPage> with SingleTickerProviderStateMixin
                       setState(() => drag = null);
                     }
                   },
-                  child: CustomPaint(painter: _CarromPainter(coins, striker, drag, turn, fr, sw, canAim), size: Size(size, size)),
+                  child: CustomPaint(painter: _CarromPainter(coins, striker, drag, turn, fr, sw, canAim, side), size: Size(size, size)),
                 ),
               ),
+              ),
+              const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                _sideBtn(0, Icons.arrow_downward_rounded, 'নিচ', canAim),
+                _sideBtn(1, Icons.arrow_back_rounded, 'বাঁ', canAim),
+                _sideBtn(2, Icons.arrow_upward_rounded, 'ওপর', canAim),
+                _sideBtn(3, Icons.arrow_forward_rounded, 'ডান', canAim),
+              ]),
               SliderTheme(
                 data: SliderTheme.of(context).copyWith(activeTrackColor: AC.gold, thumbColor: AC.gold, inactiveTrackColor: Colors.white24, overlayColor: AC.gold.withOpacity(.2)),
                 child: Slider(
-                  value: sx, min: .15, max: .85,
-                  onChanged: !canAim ? null : (v) => setState(() { sx = v; striker.x = v; }),
+                  value: flipView ? 1 - sx : sx, min: .15, max: .85,
+                  onChanged: !canAim ? null : (v) => setState(() { sx = flipView ? 1 - v : v; _place(); }),
                 ),
               ),
               SizedBox(
@@ -244,7 +294,8 @@ class _CarromPainter extends CustomPainter {
   final int turn;
   final double fr, sw;
   final bool canAim;
-  _CarromPainter(this.coins, this.striker, this.drag, this.turn, this.fr, this.sw, this.canAim);
+  final int side;
+  _CarromPainter(this.coins, this.striker, this.drag, this.turn, this.fr, this.sw, this.canAim, this.side);
 
   void _disc(Canvas c, _Coin k, List<Color> g, Color rim, Color ring) {
     c.drawCircle(k.o + const Offset(.003, .008), k.r * 1.02, Paint()..color = Colors.black.withOpacity(.35)..maskFilter = const MaskFilter.blur(BlurStyle.normal, .004));
@@ -285,17 +336,22 @@ class _CarromPainter extends CustomPainter {
     c.clipRRect(RRect.fromRectAndRadius(full, const Radius.circular(.012)));
     c.drawRect(full, Paint()..shader = const RadialGradient(colors: [Color(0xFFF9E8C0), Color(0xFFEBCB8D)], radius: .85).createShader(full));
     final ln = Paint()..color = const Color(0xFF8B5A2B)..style = PaintingStyle.stroke..strokeWidth = .004;
-    c.drawRect(const Rect.fromLTWH(.15, .14, .7, .72), ln);
+    c.drawRect(const Rect.fromLTRB(.14, .14, .86, .86), ln);
     c.drawCircle(const Offset(.5, .5), .13, ln);
     c.drawCircle(const Offset(.5, .5), .155, Paint()..color = const Color(0xFF8B5A2B).withOpacity(.55)..style = PaintingStyle.stroke..strokeWidth = .003);
     c.drawCircle(const Offset(.5, .5), .03, Paint()..color = const Color(0xFFD9534F).withOpacity(.5));
-    for (final x in [.15, .85]) {
+    for (final x in [.14, .86]) {
       for (final y in [.14, .86]) {
         final dx = x < .5 ? -1.0 : 1.0, dy = y < .5 ? -1.0 : 1.0;
         c.drawLine(Offset(x, y), Offset(x + dx * .09, y + dy * .09), ln);
         c.drawCircle(Offset(x, y), .026, Paint()..color = const Color(0xFFD9534F));
         c.drawCircle(Offset(x, y), .026, Paint()..style = PaintingStyle.stroke..strokeWidth = .004..color = const Color(0xFF8E2B2B));
       }
+    }
+    if (canAim) {
+      final a = side == 0 ? const Offset(.15, .86) : side == 1 ? const Offset(.14, .15) : side == 2 ? const Offset(.15, .14) : const Offset(.86, .15);
+      final z = side == 0 ? const Offset(.85, .86) : side == 1 ? const Offset(.14, .85) : side == 2 ? const Offset(.85, .14) : const Offset(.86, .85);
+      c.drawLine(a, z, Paint()..color = const Color(0xFFFFC83D).withOpacity(.9)..strokeWidth = .012..strokeCap = StrokeCap.round);
     }
     c.restore();
 
